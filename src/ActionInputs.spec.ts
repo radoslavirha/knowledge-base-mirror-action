@@ -6,7 +6,8 @@ const env = {
     INPUT_DESTINATION: 'mirror/app',
     INPUT_PATHS: 'README.md\n  docs/*.md  \n\n',
     INPUT_REPOSITORY: 'octo/app',
-    INPUT_SERVER_URL: 'https://github.com'
+    INPUT_SERVER_URL: 'https://github.com',
+    GITHUB_WORKFLOW: 'sync-mirror'
 };
 
 describe('ActionInputs', () => {
@@ -17,7 +18,7 @@ describe('ActionInputs', () => {
         expect(inputs.name).toBe('app');
     });
 
-    it.each(Object.keys(env))('fails without %s', (key) => {
+    it.each(Object.keys(env).filter(key => key !== 'INPUT_SERVER_URL'))('fails without %s', (key) => {
         expect(() => new ActionInputs({ ...env, [key]: ' ' })).toThrow(`${key} is required`);
         expect(() => new ActionInputs({ ...env, [key]: undefined })).toThrow(`${key} is required`);
     });

@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { ActionInputs } from './ActionInputs.ts';
 import { GitRepository } from './GitRepository.ts';
+import { HistoryWriter } from './HistoryWriter.ts';
 import { ReposStamper } from './ReposStamper.ts';
 
 /** Mirrors one repository's docs into the destination folder. */
@@ -21,6 +22,7 @@ export class Mirror {
         this.copy(files);
         this.writeSource(sha);
         console.log(`${this.inputs.name} @ ${sha.slice(0, 7)}: ${files.length} files`);
+        new HistoryWriter(this.inputs, this.repository).write();
         new ReposStamper(this.inputs.name).stampFolder(this.inputs.destination);
     }
 

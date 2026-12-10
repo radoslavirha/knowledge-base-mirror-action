@@ -30,7 +30,8 @@ describe('Mirror', () => {
         INPUT_DESTINATION: destination,
         INPUT_PATHS: paths,
         INPUT_REPOSITORY: 'octo/app',
-        INPUT_SERVER_URL: 'https://github.example.com'
+        INPUT_SERVER_URL: 'https://github.example.com',
+        GITHUB_WORKFLOW: 'sync-mirror'
     })).run();
 
     const read = (file: string): string => readFileSync(join(destination, file), 'utf8');
@@ -54,7 +55,7 @@ describe('Mirror', () => {
         expect(existsSync(join(destination, 'src'))).toBe(false);
         expect(existsSync(join(destination, 'docs/untracked.md'))).toBe(false);
         expect(log).toHaveBeenCalledWith('  warning: docs/Read me.MD already sets repos; kept as written');
-        expect(log).toHaveBeenCalledWith('  repos: 1 stamped, 1 kept');
+        expect(log).toHaveBeenCalledWith('  repos: 2 stamped, 1 kept');
     });
 
     it('writes .source from the checked-out commit', () => {

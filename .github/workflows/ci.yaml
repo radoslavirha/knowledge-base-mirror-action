@@ -32,3 +32,19 @@ jobs:
         run: npm run lint
       - name: Test
         run: npm test
+
+  self-test:
+    name: Self-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Mirror this repository's docs
+        uses: ./
+        with:
+          source: .
+          destination: ${{ runner.temp }}/mirror
+          paths: README.md
+          repository: ${{ github.repository }}

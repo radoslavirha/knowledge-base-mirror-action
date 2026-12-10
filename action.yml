@@ -1,0 +1,59 @@
+---
+name: Knowledge base mirror
+description: Mirrors a repository's docs into a knowledge base repository and rewrites their relative links
+
+inputs:
+  source:
+    description: Checkout of the repository to mirror, with full history
+    required: true
+  destination:
+    description: Folder the mirror is written to. Wiped on every run
+    required: true
+  paths:
+    description: Git pathspecs of the docs, one per line
+    required: true
+  repository:
+    description: The source repository as owner/name
+    required: true
+  server-url:
+    description: Server of the source repository, used in web links
+    default: ${{ github.server_url }}
+  ref:
+    description: Branch the links to files that are not mirrored point at; the checked-out branch when empty
+    default: ''
+  packages-token:
+    description: Token with read:packages, used to install the action's dependencies from GitHub Packages
+    default: ${{ github.token }}
+
+outputs:
+  commit:
+    description: Sha of the mirrored source commit
+    value: ${{ steps.mirror.outputs.commit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js v24
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        # The caller's package.json must not switch caching on.
+        package-manager-cache: false
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev
+      env:
+        NODE_AUTH_TOKEN: ${{ inputs.packages-token }}
+    # Run from the caller's workspace, so that relative `source` and `destination` resolve against it.
+    - name: Mirror docs
+      id: mirror
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/src/index.ts"
+      env:
+        INPUT_SOURCE: ${{ inputs.source }}
+        INPUT_DESTINATION: ${{ inputs.destination }}
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_SERVER_URL: ${{ inputs.server-url }}
+        INPUT_REF: ${{ inputs.ref }}

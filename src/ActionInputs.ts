@@ -10,6 +10,8 @@ export class ActionInputs {
     public readonly repository: string;
     /** `INPUT_SERVER_URL`, by default the runner's server. */
     public readonly serverUrl: string;
+    /** `INPUT_REF`, the branch links to files that are not mirrored point at; `undefined` when not set. */
+    public readonly ref: string | undefined;
     /** Name of the running workflow. */
     public readonly workflow: string;
 
@@ -19,6 +21,7 @@ export class ActionInputs {
         this.paths = this.required(env, 'INPUT_PATHS').split('\n').map(line => line.trim()).filter(line => line !== '');
         this.repository = this.required(env, 'INPUT_REPOSITORY');
         this.serverUrl = env.INPUT_SERVER_URL?.trim() || env.GITHUB_SERVER_URL || 'https://github.com';
+        this.ref = env.INPUT_REF?.trim() || undefined;
         this.workflow = this.required(env, 'GITHUB_WORKFLOW');
     }
 

@@ -12,7 +12,12 @@ export class GitRepository {
         return this.git('rev-parse', 'HEAD').trim();
     }
 
-    /** Tracked files matching the pathspecs, relative to the repository root. */
+    /** The checked-out branch; `HEAD`, which web URLs accept too, when none is. */
+    public branch(): string {
+        return this.git('rev-parse', '--abbrev-ref', 'HEAD').trim();
+    }
+
+    /** Tracked files matching the pathspecs, all of them for none, relative to the repository root. */
     public trackedFiles(pathspecs: string[]): string[] {
         return this.git('ls-files', '-z', '--', ...pathspecs).split('\0').filter(file => file !== '');
     }

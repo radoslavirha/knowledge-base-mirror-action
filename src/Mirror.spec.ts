@@ -25,7 +25,8 @@ describe('Mirror', () => {
         rmSync(workspace, { recursive: true, force: true });
     });
 
-    const run = (paths: string): void => new Mirror(new ActionInputs({
+    const run = (paths: string, ref?: string): void => new Mirror(new ActionInputs({
+        INPUT_REF: ref,
         INPUT_SOURCE: repository.directory,
         INPUT_DESTINATION: destination,
         INPUT_PATHS: paths,
@@ -56,6 +57,20 @@ describe('Mirror', () => {
         expect(existsSync(join(destination, 'docs/untracked.md'))).toBe(false);
         expect(log).toHaveBeenCalledWith('  warning: docs/Read me.MD already sets repos; kept as written');
         expect(log).toHaveBeenCalledWith('  repos: 2 stamped, 1 kept');
+    });
+
+    it.each([
+        ['the checked-out branch', undefined, 'trunk'],
+        ['the ref input', 'v2', 'v2']
+    ])('rewrites links to what is not mirrored against %s', (_name, ref, expected) => {
+        repository.write('README.md', '[code](src/index.ts)\n');
+        repository.write('src/index.ts', '\n');
+        repository.commit();
+        repository.checkoutNewBranch('trunk');
+
+        run('README.md', ref);
+
+        expect(read('README.md')).toContain(`[code](https://github.example.com/octo/app/blob/${expected}/src/index.ts)`);
     });
 
     it('writes .source from the checked-out commit', () => {

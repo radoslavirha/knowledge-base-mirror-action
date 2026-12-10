@@ -29,6 +29,10 @@ export class TestRepository {
         return this.git('rev-parse', 'HEAD').trim();
     }
 
+    public checkoutNewBranch(name: string): void {
+        this.git('checkout', '--quiet', '-b', name);
+    }
+
     public remove(): void {
         rmSync(this.directory, { recursive: true, force: true });
     }

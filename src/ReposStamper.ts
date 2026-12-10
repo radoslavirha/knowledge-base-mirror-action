@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
+import { Frontmatter } from './Frontmatter.ts';
 
 /**
  * Stamps `repos: [<repo>]` into the frontmatter of every `.md` file under a folder.
@@ -7,7 +8,6 @@ import { extname, join, relative } from 'node:path';
  * Text-level on purpose: a YAML round-trip would reorder or requote the repository's own keys.
  */
 export class ReposStamper {
-    private static readonly FENCE = /^---[ \t]*\r?$/;
     private static readonly REPOS = /^repos[ \t]*:/;
     // Strict, so a file that is not UTF-8 fails the run instead of being rewritten with replacement characters.
     private static readonly DECODER = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -45,9 +45,7 @@ export class ReposStamper {
         const lines = text.split('\n');
         const newline = lines[0].endsWith('\r') ? '\r' : '';
         const entry = `repos: [${this.repo}]${newline}`;
-        const close = ReposStamper.FENCE.test(lines[0])
-            ? lines.findIndex((line, index) => index > 0 && ReposStamper.FENCE.test(line))
-            : -1;
+        const close = Frontmatter.closingLine(lines);
 
         if (close === -1) {
             const fence = `---${newline}`;

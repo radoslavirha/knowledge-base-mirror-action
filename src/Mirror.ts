@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import type { ActionInputs } from './ActionInputs.ts';
 import { GitRepository } from './GitRepository.ts';
 import { HistoryWriter } from './HistoryWriter.ts';
+import { LinkRewriter } from './LinkRewriter.ts';
 import { ReposStamper } from './ReposStamper.ts';
 
 /** Mirrors one repository's docs into the destination folder. */
@@ -20,6 +21,7 @@ export class Mirror {
         const files = this.repository.trackedFiles(this.inputs.paths);
 
         this.copy(files);
+        this.rewriteLinks(files);
         this.writeSource(sha);
         console.log(`${this.inputs.name} @ ${sha.slice(0, 7)}: ${files.length} files`);
         new HistoryWriter(this.inputs, this.repository).write();
@@ -38,6 +40,17 @@ export class Mirror {
             mkdirSync(dirname(target), { recursive: true });
             copyFileSync(join(source, file), target);
         }
+    }
+
+    private rewriteLinks(files: string[]): void {
+        const { destination, ref, repository, serverUrl } = this.inputs;
+
+        new LinkRewriter(
+            files,
+            this.repository.trackedFiles([]),
+            `${serverUrl}/${repository}`,
+            ref ?? this.repository.branch()
+        ).rewriteFolder(destination);
     }
 
     // No timestamp: an unchanged source must produce an unchanged tree, or the caller commits every run.

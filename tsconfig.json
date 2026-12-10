@@ -1,0 +1,12 @@
+{
+    "extends": "@radoslavirha/config-typescript/tsconfig.node.json",
+    "compilerOptions": {
+        "rootDir": ".",
+        "noEmit": true,
+        "erasableSyntaxOnly": true,
+        "verbatimModuleSyntax": true,
+        "allowImportingTsExtensions": true,
+        "types": ["node"]
+    },
+    "include": ["src/**/*", "*.config.ts"]
+}

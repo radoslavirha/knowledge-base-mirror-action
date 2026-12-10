@@ -9,7 +9,7 @@ repositories, commits and pushes.
 
 The destination folder is deleted and written again on every run:
 
-- the tracked files matching `paths`, at the same relative paths;
+- the tracked files matching `paths`, at the same relative paths; symlinks are skipped;
 - `.source`: the repository name, the mirrored commit and its URL;
 - `_history.md`: every non-merge commit that touched `paths`, newest first;
 - `repos: [<name>]` in the frontmatter of every `.md` file, unless the file already sets `repos`.

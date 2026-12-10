@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { ActionInputs } from './ActionInputs.ts';
 import { GitRepository } from './GitRepository.ts';
@@ -18,7 +18,7 @@ export class Mirror {
 
     public run(): void {
         const sha = this.repository.headSha();
-        const files = this.repository.trackedFiles(this.inputs.paths);
+        const files = this.mirroredFiles();
 
         this.copy(files);
         this.rewriteLinks(files);
@@ -26,6 +26,13 @@ export class Mirror {
         console.log(`${this.inputs.name} @ ${sha.slice(0, 7)}: ${files.length} files`);
         new HistoryWriter(this.inputs, this.repository).write();
         new ReposStamper(this.inputs.name).stampFolder(this.inputs.destination);
+    }
+
+    // No symlinks: copying one follows it, to content the paths do not cover, even outside the checkout.
+    private mirroredFiles(): string[] {
+        const { source, paths } = this.inputs;
+
+        return this.repository.trackedFiles(paths).filter(file => !lstatSync(join(source, file)).isSymbolicLink());
     }
 
     private copy(files: string[]): void {

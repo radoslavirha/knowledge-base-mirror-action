@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,6 +57,24 @@ describe('Mirror', () => {
         expect(existsSync(join(destination, 'docs/untracked.md'))).toBe(false);
         expect(log).toHaveBeenCalledWith('  warning: docs/Read me.MD already sets repos; kept as written');
         expect(log).toHaveBeenCalledWith('  repos: 2 stamped, 1 kept');
+    });
+
+    it('skips symlinks, wherever they point', () => {
+        writeFileSync(join(workspace, 'secret.md'), 'secret\n');
+        repository.write('src/internal.md', 'internal\n');
+        repository.write('docs/README.md', '[out](outside.md) [in](inside.md)\n');
+        symlinkSync(join(workspace, 'secret.md'), join(repository.directory, 'docs/outside.md'));
+        symlinkSync('../src/internal.md', join(repository.directory, 'docs/inside.md'));
+        repository.commit();
+        repository.checkoutNewBranch('trunk');
+
+        run('docs');
+
+        expect(existsSync(join(destination, 'docs/outside.md'))).toBe(false);
+        expect(existsSync(join(destination, 'docs/inside.md'))).toBe(false);
+        expect(read('docs/README.md')).toContain('[in](https://github.example.com/octo/app/blob/trunk/docs/inside.md)');
+        expect(read('_history.md')).toContain('`docs/outside.md`');
+        expect(log).toHaveBeenCalledWith(expect.stringMatching(/: 1 files$/));
     });
 
     it.each([

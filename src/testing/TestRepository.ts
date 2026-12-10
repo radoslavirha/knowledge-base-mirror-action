@@ -19,11 +19,11 @@ export class TestRepository {
     }
 
     /** Commits everything and returns the commit's sha. */
-    public commit(): string {
+    public commit(message = 'test'): string {
         this.git('add', '--all');
         this.git(
             '-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false',
-            'commit', '--quiet', '--message', 'test'
+            'commit', '--quiet', '--message', message
         );
 
         return this.git('rev-parse', 'HEAD').trim();

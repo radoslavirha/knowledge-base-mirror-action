@@ -1,0 +1,75 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ActionInputs } from './ActionInputs.ts';
+import { Mirror } from './Mirror.ts';
+import { TestRepository } from './testing/TestRepository.ts';
+
+describe('Mirror', () => {
+    let repository: TestRepository;
+    let workspace: string;
+    let destination: string;
+    let log: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+        repository = new TestRepository();
+        workspace = mkdtempSync(join(tmpdir(), 'mirror-destination-'));
+        destination = join(workspace, 'mirror', 'app');
+        log = vi.spyOn(console, 'log');
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        repository.remove();
+        rmSync(workspace, { recursive: true, force: true });
+    });
+
+    const run = (paths: string): void => new Mirror(new ActionInputs({
+        INPUT_SOURCE: repository.directory,
+        INPUT_DESTINATION: destination,
+        INPUT_PATHS: paths,
+        INPUT_REPOSITORY: 'octo/app',
+        INPUT_SERVER_URL: 'https://github.example.com'
+    })).run();
+
+    const read = (file: string): string => readFileSync(join(destination, file), 'utf8');
+
+    it('copies the tracked files of the paths into a wiped destination', () => {
+        repository.write('README.md', '# App\n');
+        repository.write('docs/Read me.MD', '---\nrepos: [other]\n---\n');
+        repository.write('docs/data.json', '{}\n');
+        repository.write('src/index.md', 'not mirrored\n');
+        repository.commit();
+        repository.write('docs/untracked.md', 'untracked\n');
+        mkdirSync(destination, { recursive: true });
+        writeFileSync(join(destination, 'stale.md'), 'stale\n');
+
+        run('README.md\ndocs');
+
+        expect(read('README.md')).toBe('---\nrepos: [app]\n---\n# App\n');
+        expect(read('docs/Read me.MD')).toBe('---\nrepos: [other]\n---\n');
+        expect(read('docs/data.json')).toBe('{}\n');
+        expect(existsSync(join(destination, 'stale.md'))).toBe(false);
+        expect(existsSync(join(destination, 'src'))).toBe(false);
+        expect(existsSync(join(destination, 'docs/untracked.md'))).toBe(false);
+        expect(log).toHaveBeenCalledWith('  warning: docs/Read me.MD already sets repos; kept as written');
+        expect(log).toHaveBeenCalledWith('  repos: 1 stamped, 1 kept');
+    });
+
+    it('writes .source from the checked-out commit', () => {
+        repository.write('README.md', '# App\n');
+        const sha = repository.commit();
+
+        run('README.md');
+
+        expect(read('.source')).toBe(`repo: app\ncommit: ${sha}\nurl: https://github.example.com/octo/app/tree/${sha}\n`);
+    });
+
+    it('fails on a markdown file that is not UTF-8', () => {
+        repository.write('README.md', new Uint8Array([0xFF, 0x0A]));
+        repository.commit();
+
+        expect(() => run('README.md')).toThrow(TypeError);
+    });
+});
